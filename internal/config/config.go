@@ -1,7 +1,7 @@
 package config
 
 import (
-	"fmt"
+	"errors"
 	"log"
 	"os"
 	"time"
@@ -23,15 +23,13 @@ type Auth struct {
 }
 
 type HTTPServer struct {
-	Address     string        `yaml:"address" env-default:"localhost:8080"`
+	Address     string        `yaml:"address" env:"HTTP_SERVER_ADDRESS" env-default:"localhost:8080"`
 	Timeout     time.Duration `yaml:"timeout" env-default:"4s"`
 	IdleTimeout time.Duration `yaml:"idle_timeout" env-default:"60s"`
 }
 
 func MustLoad() *Config {
-	err := godotenv.Load()
-	fmt.Println(err)
-	if err != nil {
+	if err := godotenv.Load(); err != nil && !errors.Is(err, os.ErrNotExist) {
 		log.Fatal("Error loading .env file")
 	}
 
@@ -53,6 +51,9 @@ func MustLoad() *Config {
 	if dbURL := os.Getenv("DATABASE_URL"); dbURL != "" {
 		cfg.DataBaseURL = dbURL
 		log.Println("Using DATABASE_URL from environment")
+	}
+	if address := os.Getenv("HTTP_SERVER_ADDRESS"); address != "" {
+		cfg.HTTPServer.Address = address
 	}
 
 	// 3. Явная загрузка из переменных окружения (может перезаписать значения из YAML)
